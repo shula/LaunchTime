@@ -22,7 +22,11 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
 import android.support.annotation.NonNull;
 import android.support.v4.app.ActivityCompat;
 import android.support.v4.content.ContextCompat;
@@ -59,7 +63,6 @@ public class BackupActivity extends Activity {
     private Button resetdb;
     private TextView showExt;
     private View btnbar;
-    //DB db;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -88,15 +91,13 @@ public class BackupActivity extends Activity {
         });
 
         showExternalButtons(true);
-
-        //this.deleteDatabase(DB.DATABASE_NAME);
     }
+
     private void showHideExternalButtons() {
         showExternalButtons(btnbar.getVisibility() == View.VISIBLE);
     }
 
     private void showExternalButtons(boolean show) {
-
         if (show) {
             showExt.setText(R.string.show_extfs_opts);
             btnbar.setVisibility(View.GONE);
@@ -105,7 +106,6 @@ public class BackupActivity extends Activity {
             btnbar.setVisibility(View.VISIBLE);
             checkStorageAccess(false);
         }
-
     }
 
     @Override
@@ -115,7 +115,6 @@ public class BackupActivity extends Activity {
             @Override
             public void onClick(View view) {
                 promptNew();
-
             }
         });
 
@@ -154,7 +153,6 @@ public class BackupActivity extends Activity {
             }
         });
 
-
         populateBackupsList();
     }
 
@@ -162,24 +160,22 @@ public class BackupActivity extends Activity {
     public void onPause() {
         super.onPause();
         Log.d("Backup", "onpause");
-        //setResult(RESULT_OK);
-        //finish();
     }
-
 
     @Override
     public void onBackPressed() {
         setResult(RESULT_CANCELED);
         finish();
     }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if(keyCode==KeyEvent.KEYCODE_HOME) {
+        if (keyCode == KeyEvent.KEYCODE_HOME) {
             setResult(RESULT_OK);
             Intent home = new Intent(this, MainActivity.class);
             startActivity(home);
             finish();
-        } else if (keyCode==KeyEvent.KEYCODE_MENU) {
+        } else if (keyCode == KeyEvent.KEYCODE_MENU) {
             Intent sett = new Intent(this, SettingsActivity.class);
             startActivity(sett);
             finish();
@@ -194,11 +190,8 @@ public class BackupActivity extends Activity {
     private void populateBackupsList() {
         backupsLayout.removeAllViews();
         RadioGroup baks = new RadioGroup(this);
-
         makeRadioButton(baks, getString(R.string.no_backup_selected), false).setChecked(true);
-
-        for(final String bk: db().listBackups()) {
-
+        for (final String bk : db().listBackups()) {
             makeRadioButton(baks, bk, true);
         }
         backupsLayout.addView(baks);
@@ -207,8 +200,6 @@ public class BackupActivity extends Activity {
     private RadioButton makeRadioButton(RadioGroup baks, final String bk, final boolean item) {
         RadioButton bkb = new RadioButton(this);
         bkb.setText(bk);
-
-
         bkb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
@@ -220,11 +211,9 @@ public class BackupActivity extends Activity {
                 }
             }
         });
-
         baks.addView(bkb);
         return bkb;
     }
-
 
     private void backupSelected(boolean isselected) {
         restorebk.setEnabled(isselected);
@@ -232,21 +221,16 @@ public class BackupActivity extends Activity {
         savebk.setEnabled(isselected);
     }
 
-
     private void promptResetDb() {
-
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.reset_db)
                 .setMessage(R.string.reset_db_explain)
                 .setPositiveButton(R.string.reset, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialogInterface, int i) {
-
                         db().backup("Before reset");
                         db().deleteDatabase();
-
                         String message = getString(R.string.restore_successful);
-
                         restartApp();
                         Toast.makeText(BackupActivity.this, message, Toast.LENGTH_LONG).show();
                     }
@@ -258,31 +242,24 @@ public class BackupActivity extends Activity {
         backupsLayout.postDelayed(new Runnable() {
             @Override
             public void run() {
-
-
                 Intent mainIntent = new Intent(BackupActivity.this, MainActivity.class);
                 mainIntent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
                 mainIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 getApplicationContext().startActivity(mainIntent);
                 BackupActivity.this.finish();
 
-
                 Intent mainIntent2 = new Intent(BackupActivity.this, MainActivity.class);
                 PendingIntent pendingIntent = PendingIntent.getActivity(BackupActivity.this, 1010101, mainIntent2, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                AlarmManager mgr = (AlarmManager)BackupActivity.this.getSystemService(Context.ALARM_SERVICE);
-                if (mgr!=null) mgr.set(AlarmManager.RTC, System.currentTimeMillis() + 100, pendingIntent);
+                AlarmManager mgr = (AlarmManager) BackupActivity.this.getSystemService(Context.ALARM_SERVICE);
+                if (mgr != null) mgr.set(AlarmManager.RTC, System.currentTimeMillis() + 100, pendingIntent);
                 Runtime.getRuntime().exit(0);
-
             }
         }, 1000);
     }
 
-
     private void promptNew() {
-
         final EditText tag = new EditText(this);
         tag.setHint(R.string.opt_name);
-
         AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.new_backup)
                 .setView(tag)
@@ -296,10 +273,8 @@ public class BackupActivity extends Activity {
     }
 
     private void newBackup(String optionalName) {
-
-
         String message;
-        if (db().backup(optionalName)!=null) {
+        if (db().backup(optionalName) != null) {
             message = getString(R.string.backup_success);
         } else {
             message = getString(R.string.backup_failed);
@@ -321,49 +296,42 @@ public class BackupActivity extends Activity {
 
     private void restore() {
         if (selected) {
-
-
             if (db().hasBackup(selectedBackup)) {
                 File backupFile = db().pullBackup(selectedBackup);
                 confirmRestoreFile(backupFile);
-            } else{
-                String  message = getString(R.string.no_backup) + selectedBackup + "\"";
+            } else {
+                String message = getString(R.string.no_backup) + selectedBackup + "\"";
                 Toast.makeText(this, message, Toast.LENGTH_LONG).show();
             }
-
         }
     }
 
-    private void confirmRestoreFile (final File backupFile) {
-
-            AlertDialog.Builder builder = new AlertDialog.Builder(this)
-                    .setTitle(R.string.confirm_restore1)
-                    .setMessage(R.string.confirm_restore2)
-                    .setPositiveButton(R.string.restore, new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialogInterface, int i) {
-                            String message = restoreFromFile(backupFile);
-                            Toast.makeText(BackupActivity.this, message, Toast.LENGTH_LONG).show();
-                        }
-                    }).setNegativeButton(R.string.cancel, null);
-            builder.show();
-
+    private void confirmRestoreFile(final File backupFile) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.confirm_restore1)
+                .setMessage(R.string.confirm_restore2)
+                .setPositiveButton(R.string.restore, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialogInterface, int i) {
+                        String message = restoreFromFile(backupFile);
+                        Toast.makeText(BackupActivity.this, message, Toast.LENGTH_LONG).show();
+                    }
+                }).setNegativeButton(R.string.cancel, null);
+        builder.show();
     }
+
     @NonNull
     private String restoreFromFile(File backupFile) {
         String message;
         File prev = db().backup("Before restore");
         if (db().restoreFullpathBackup(backupFile)) {
             message = getString(R.string.restore_successful);
-
             restartApp();
-
         } else {
             message = getString(R.string.restore_failed_rollback);
             if (!db().restoreFullpathBackup(prev)) {
                 message = getString(R.string.restore_failed2);
             }
-
             populateBackupsList();
         }
         return message;
@@ -386,7 +354,6 @@ public class BackupActivity extends Activity {
 
     private void delete() {
         if (selected) {
-
             String message;
             if (db().deleteBackup(selectedBackup)) {
                 message = getString(R.string.delete_success);
@@ -404,7 +371,7 @@ public class BackupActivity extends Activity {
                 @Override
                 public void selected(File selection) {
                     String message;
-                    if (FsTools.copyFileToDir(db().pullBackup(selectedBackup), selection)!=null) {
+                    if (FsTools.copyFileToDir(db().pullBackup(selectedBackup), selection) != null) {
                         message = getString(R.string.copy_sucess);
                     } else {
                         message = getString(R.string.copy_failed);
@@ -415,12 +382,33 @@ public class BackupActivity extends Activity {
         }
     }
 
-
+    /**
+     * Android 11 and later use scoped storage. WRITE_EXTERNAL_STORAGE is ignored for apps
+     * targeting recent Android versions, so request the all-files access special permission
+     * that is already declared in the manifest before using the legacy filesystem browser.
+     * Earlier Android versions continue to use the normal runtime storage permission.
+     */
     private boolean checkStorageAccess(boolean yay) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (Environment.isExternalStorageManager()) {
+                return true;
+            }
+            Toast.makeText(this, R.string.perm_not_granted, Toast.LENGTH_LONG).show();
+            try {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                startActivity(intent);
+            } catch (Exception e) {
+                Intent intent = new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+                startActivity(intent);
+            }
+            return false;
+        }
+
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this,
                     new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
-                    yay?REQUEST_WRITE_EXTERNAL_STORAGE:REQUEST_WRITE_EXTERNAL_STORAGE_NOYAY);
+                    yay ? REQUEST_WRITE_EXTERNAL_STORAGE : REQUEST_WRITE_EXTERNAL_STORAGE_NOYAY);
             return false;
         }
         return true;
@@ -436,16 +424,11 @@ public class BackupActivity extends Activity {
             case REQUEST_WRITE_EXTERNAL_STORAGE_NOYAY:
                 yay = false;
             case REQUEST_WRITE_EXTERNAL_STORAGE:
-                // If request is cancelled, the result arrays are empty.
-                if (grantResults.length > 0
-                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-
+                if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     if (yay) Toast.makeText(this, R.string.perm_granted, Toast.LENGTH_LONG).show();
                 } else {
                     Toast.makeText(this, R.string.perm_not_granted, Toast.LENGTH_LONG).show();
                 }
-
         }
     }
-
 }
